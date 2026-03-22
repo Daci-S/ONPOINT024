@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ON POINT 024 — Sydney's Home of Accessories</title>
+
+<!-- GSAP + ScrollTrigger -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@200;300;400;600;700;900&family=Barlow:wght@200;300;400&display=swap');
+
+:root {
+  --black: #000000;
+  --dark: #080808;
+  --mid: #101010;
+  --border: #1C1C1C;
+  --white: #FFFFFF;
+  --off-white: #F0EDE8;
+  --silver: #B8B8B8;
+  --gray: #555555;
+  --red: #C8352A;
+  --red-dim: rgba(200,53,42,0.12);
+}
+
+/* ── RESET ── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:auto; } /* GSAP handles scroll */
+body { font-family:'Barlow',sans-serif; background:var(--black); color:var(--white); overflow-x:hidden; cursor:none; }
+
+/* GRAIN */
+body::before { content:''; position:fixed; inset:0; z-index:8000; pointer-events:none; opacity:0.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size:160px; }
+
+/* ── CURSOR ── */
+.cur { position:fixed; pointer-events:none; z-index:9999; mix-blend-mode:difference; }
+#cur-dot { width:8px; height:8px; background:var(--white); border-radius:50%; position:fixed; transform:translate(-50%,-50%); pointer-events:none; z-index:9999; transition:width 0.3s,height 0.3s; mix-blend-mode:difference; }
+#cur-ring { width:38px; height:38px; border:1px solid rgba(255,255,255,0.35); border-radius:50%; position:fixed; transform:translate(-50%,-50%); pointer-events:none; z-index:9998; transition:width 0.35s,height 0.35s,border-color 0.3s; }
+#cur-dot.big { width:60px; height:60px; background:var(--red); }
+#cur-ring.big { width:80px; height:80px; border-color:rgba(200,53,42,0.3); }
+#cur-label { position:fixed; font-family:'Barlow Condensed',sans-serif; font-size:0.55rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--black); opacity:0; pointer-events:none; z-index:10000; transform:translate(-50%,-50%); transition:opacity 0.2s; white-space:nowrap; }
+#cur-label.show { opacity:1; }
+@media(max-width:900px){ #cur-dot,#cur-ring,#cur-label{display:none} body{cursor:auto} }
+
+/* ── LOADER ── */
+#loader { position:fixed; inset:0; background:var(--black); z-index:10000; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:0; overflow:hidden; }
+.loader-line { overflow:hidden; }
+.loader-word { font-family:'Bebas Neue',sans-serif; font-size:clamp(5rem,14vw,12rem); letter-spacing:0.06em; color:var(--white); display:block; transform:translateY(110%); }
+.loader-sub { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:300; letter-spacing:0.7em; text-transform:uppercase; color:var(--gray); margin-top:20px; opacity:0; }
+.loader-bar-wrap { position:absolute; bottom:40px; left:50%; transform:translateX(-50%); width:180px; height:1px; background:rgba(255,255,255,0.06); overflow:hidden; }
+.loader-bar { width:0; height:100%; background:linear-gradient(to right, var(--red), var(--white)); }
+
+/* ── NAV ── */
+nav { position:fixed; top:0; left:0; right:0; z-index:500; display:flex; align-items:center; justify-content:space-between; padding:28px 56px; transition:all 0.5s ease; }
+nav.solid { background:rgba(0,0,0,0.96); backdrop-filter:blur(20px); padding:16px 56px; border-bottom:1px solid var(--border); }
+.nav-logo img { height:32px; width:auto; display:block; }
+.nav-links { display:flex; gap:44px; list-style:none; }
+.nav-links a { font-family:'Barlow Condensed',sans-serif; font-size:0.68rem; font-weight:600; letter-spacing:0.25em; text-transform:uppercase; color:rgba(255,255,255,0.4); text-decoration:none; transition:color 0.25s; }
+.nav-links a:hover { color:var(--white); }
+.nav-cta { font-family:'Barlow Condensed',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:var(--black); background:var(--white); padding:10px 22px; text-decoration:none; transition:all 0.3s; }
+.nav-cta:hover { background:var(--red); color:var(--white); }
+.nav-burger { display:none; flex-direction:column; gap:5px; cursor:pointer; }
+.nav-burger span { display:block; width:20px; height:1px; background:var(--white); transition:all 0.3s; }
+.nav-burger.open span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.nav-burger.open span:nth-child(2){opacity:0}
+.nav-burger.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+
+/* ── MOBILE MENU ── */
+.mob-menu { display:none; position:fixed; inset:0; z-index:490; background:var(--black); flex-direction:column; align-items:center; justify-content:center; gap:4px; opacity:0; pointer-events:none; transition:opacity 0.4s; }
+.mob-menu.open { opacity:1; pointer-events:all; }
+.mob-menu a { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,11vw,5rem); letter-spacing:0.08em; color:rgba(255,255,255,0.2); text-decoration:none; transition:color 0.3s; }
+.mob-menu a:hover { color:var(--white); }
+
+/* ── HERO ── */
+#hero { position:relative; width:100%; height:100vh; min-height:700px; overflow:hidden; display:flex; align-items:center; }
+#hero-canvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+.hero-mob-bg { display:none; position:absolute; inset:0; background:radial-gradient(ellipse at 75% 50%, rgba(200,53,42,0.08) 0%, transparent 60%), var(--black); }
+@media(max-width:900px){ #hero-canvas{display:none} .hero-mob-bg{display:block} }
+.hero-left-grad { position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(to right, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.7) 40%, rgba(0,0,0,0.1) 70%, rgba(0,0,0,0) 100%); }
+.hero-content { position:relative; z-index:3; padding:0 56px; }
+
+/* LETTER-BY-LETTER title */
+.hero-eyebrow { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:700; letter-spacing:0.6em; text-transform:uppercase; color:var(--red); margin-bottom:20px; display:flex; align-items:center; gap:12px; opacity:0; }
+.hero-eyebrow::before { content:'♠'; font-size:0.55rem; }
+.split-title { font-family:'Bebas Neue',sans-serif; line-height:0.88; letter-spacing:0.03em; overflow:hidden; }
+.split-title .line { display:block; overflow:hidden; }
+.split-title .line-inner { display:block; transform:translateY(110%); }
+.title-lg { font-size:clamp(5rem,13vw,14rem); color:var(--white); }
+.title-stroke { font-size:clamp(5rem,13vw,14rem); -webkit-text-stroke:1.5px rgba(255,255,255,0.2); color:transparent; }
+.title-red { font-size:clamp(4rem,10vw,10rem); color:var(--red); }
+.hero-sub { font-size:0.82rem; font-weight:200; line-height:1.9; color:rgba(255,255,255,0.45); max-width:320px; margin:24px 0 36px; opacity:0; letter-spacing:0.03em; }
+.hero-btns { display:flex; gap:14px; flex-wrap:wrap; opacity:0; }
+.btn-w { font-family:'Barlow Condensed',sans-serif; font-size:0.7rem; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; background:var(--white); color:var(--black); padding:14px 32px; text-decoration:none; transition:all 0.3s; display:inline-block; }
+.btn-w:hover { background:var(--red); color:var(--white); transform:translateY(-2px); }
+.btn-ghost { font-family:'Barlow Condensed',sans-serif; font-size:0.7rem; font-weight:600; letter-spacing:0.22em; text-transform:uppercase; color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.15); padding:14px 24px; text-decoration:none; transition:all 0.3s; }
+.btn-ghost:hover { border-color:var(--white); color:var(--white); }
+
+.hero-scroll-ind { position:absolute; bottom:32px; left:56px; z-index:3; display:flex; align-items:center; gap:12px; opacity:0; }
+.hs-line { width:44px; height:1px; background:rgba(255,255,255,0.1); position:relative; overflow:hidden; }
+.hs-line::after { content:''; position:absolute; left:-100%; top:0; width:100%; height:1px; background:var(--white); animation:hsAnim 2.5s ease infinite 4s; }
+@keyframes hsAnim{0%{left:-100%}50%{left:0}100%{left:100%}}
+.hero-scroll-ind span { font-size:0.56rem; letter-spacing:0.38em; text-transform:uppercase; color:rgba(255,255,255,0.25); }
+.hero-bg-num { position:absolute; right:32px; bottom:16px; z-index:3; font-family:'Bebas Neue',sans-serif; font-size:clamp(8rem,20vw,22rem); color:rgba(255,255,255,0.025); line-height:1; pointer-events:none; }
+
+/* ── TICKER ── */
+.ticker { background:var(--red); overflow:hidden; padding:9px 0; }
+.ticker-inner { display:flex; animation:tickAnim 18s linear infinite; width:max-content; }
+.ti { font-family:'Bebas Neue',sans-serif; font-size:0.82rem; letter-spacing:0.22em; color:var(--white); padding:0 28px; white-space:nowrap; }
+.ts { color:rgba(255,255,255,0.35); padding:0 4px; font-size:0.7rem; }
+@keyframes tickAnim{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── INTRO STATEMENT — zoom section ── */
+#statement { position:relative; padding:160px 56px; background:var(--black); overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.statement-bg-text { position:absolute; font-family:'Bebas Neue',sans-serif; font-size:clamp(8rem,22vw,22rem); color:rgba(255,255,255,0.025); letter-spacing:0.05em; pointer-events:none; white-space:nowrap; }
+.statement-inner { position:relative; z-index:2; max-width:900px; }
+.statement-label { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:700; letter-spacing:0.5em; text-transform:uppercase; color:var(--red); margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+.statement-label::before { content:''; width:22px; height:1px; background:var(--red); }
+.statement-text { font-family:'Bebas Neue',sans-serif; font-size:clamp(3.5rem,8vw,9rem); line-height:0.92; letter-spacing:0.01em; }
+.st-white { color:var(--white); display:block; }
+.st-stroke { -webkit-text-stroke:1.5px rgba(255,255,255,0.18); color:transparent; display:block; }
+.st-red { color:var(--red); display:block; }
+.statement-sub { font-size:0.84rem; font-weight:200; line-height:1.95; color:var(--gray); max-width:420px; margin-top:28px; letter-spacing:0.03em; }
+
+/* ── PINNED PRODUCT SHOWCASE ── */
+#showcase-wrap { position:relative; }
+#showcase { position:relative; height:100vh; display:flex; overflow:hidden; }
+.showcase-left { width:50%; position:relative; display:flex; align-items:center; justify-content:center; background:var(--dark); border-right:1px solid var(--border); }
+.showcase-left img { width:78%; height:78%; object-fit:contain; position:absolute; opacity:0; transform:scale(0.92) translateY(20px); transition:none; filter:brightness(0.95) contrast(1.05); }
+.showcase-left img.active { opacity:1; transform:scale(1) translateY(0); }
+.showcase-right { width:50%; overflow:hidden; position:relative; }
+.showcase-panel { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:80px 60px; opacity:0; transform:translateY(40px); transition:none; }
+.showcase-panel.active { opacity:1; transform:translateY(0); }
+.sp-num { font-family:'Bebas Neue',sans-serif; font-size:5rem; color:rgba(255,255,255,0.04); line-height:1; margin-bottom:8px; }
+.sp-cat { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:700; letter-spacing:0.5em; text-transform:uppercase; color:var(--red); margin-bottom:14px; }
+.sp-name { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.5rem,5vw,5rem); line-height:1; letter-spacing:0.03em; color:var(--white); margin-bottom:20px; }
+.sp-desc { font-size:0.82rem; font-weight:200; line-height:1.9; color:var(--gray); margin-bottom:32px; max-width:340px; letter-spacing:0.03em; }
+.sp-specs { display:flex; gap:32px; margin-bottom:36px; flex-wrap:wrap; }
+.sp-spec-label { font-size:0.56rem; font-weight:300; letter-spacing:0.28em; text-transform:uppercase; color:rgba(255,255,255,0.2); margin-bottom:4px; }
+.sp-spec-val { font-family:'Barlow Condensed',sans-serif; font-size:0.84rem; font-weight:600; letter-spacing:0.1em; color:var(--silver); }
+.showcase-progress { position:absolute; bottom:32px; left:60px; display:flex; gap:10px; z-index:10; }
+.sp-dot { width:24px; height:1px; background:rgba(255,255,255,0.15); transition:all 0.4s ease; cursor:pointer; }
+.sp-dot.active { width:48px; background:var(--red); }
+
+/* ── HORIZONTAL SCROLL ── */
+#hscroll-wrap { overflow:hidden; background:var(--mid); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+#hscroll-track { display:flex; will-change:transform; }
+.hscroll-header { width:40vw; flex-shrink:0; display:flex; flex-direction:column; justify-content:center; padding:80px 60px; position:sticky; left:0; z-index:2; background:var(--mid); border-right:1px solid var(--border); }
+.hscroll-item { width:380px; flex-shrink:0; padding:80px 48px; border-right:1px solid var(--border); display:flex; flex-direction:column; justify-content:flex-end; min-height:70vh; position:relative; overflow:hidden; }
+.hi-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(0.3) saturate(0.8) contrast(1.1); transition:filter 0.6s ease; }
+.hscroll-item:hover .hi-bg { filter:brightness(0.45) saturate(0.9); }
+.hi-content { position:relative; z-index:2; }
+.hi-num { font-family:'Bebas Neue',sans-serif; font-size:4rem; color:rgba(255,255,255,0.1); line-height:1; margin-bottom:10px; }
+.hi-name { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:0.05em; color:var(--white); margin-bottom:8px; }
+.hi-desc { font-size:0.72rem; font-weight:200; line-height:1.8; color:rgba(255,255,255,0.45); letter-spacing:0.03em; }
+.hi-tag { display:inline-block; font-family:'Barlow Condensed',sans-serif; font-size:0.58rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; border:1px solid rgba(200,53,42,0.4); color:var(--red); padding:5px 12px; margin-top:16px; }
+
+/* ── MARQUEE ── */
+.mq-strip { background:var(--dark); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:14px 0; overflow:hidden; }
+.mq-inner { display:flex; animation:mqAnim 28s linear infinite; width:max-content; }
+.mq-inner span { font-family:'Barlow Condensed',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:0.32em; text-transform:uppercase; color:rgba(255,255,255,0.12); padding:0 32px; white-space:nowrap; }
+.mq-inner span.r { color:rgba(200,53,42,0.5); padding:0 10px; }
+@keyframes mqAnim{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── BRAND STORY ── */
+#story { padding:160px 56px; background:var(--white); position:relative; overflow:hidden; }
+#story::before { content:'♠'; position:absolute; right:-80px; top:50%; transform:translateY(-50%); font-size:50vw; color:rgba(0,0,0,0.025); line-height:1; pointer-events:none; }
+.story-grid { display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; }
+.story-left .story-label { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:700; letter-spacing:0.5em; text-transform:uppercase; color:var(--red); margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+.story-left .story-label::before { content:''; width:22px; height:1px; background:var(--red); }
+.story-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(3rem,6.5vw,7rem); line-height:0.92; letter-spacing:0.02em; color:var(--black); margin-bottom:28px; }
+.story-title .stroke { -webkit-text-stroke:2px rgba(0,0,0,0.1); color:transparent; }
+.story-title .red { color:var(--red); }
+.story-body { font-size:0.84rem; font-weight:300; line-height:1.95; color:#555; margin-bottom:20px; }
+.story-tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:32px; }
+.s-tag { font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; border:1px solid rgba(0,0,0,0.12); color:#888; padding:8px 16px; transition:all 0.3s; }
+.s-tag:hover { border-color:var(--red); color:var(--red); }
+.story-right { display:grid; grid-template-columns:1fr 1fr; gap:2px; }
+.story-img-wrap { overflow:hidden; position:relative; }
+.story-img-wrap:nth-child(1) { grid-column:span 2; }
+.story-img { width:100%; display:block; filter:saturate(0.85) brightness(0.92); transition:transform 0.8s ease, filter 0.5s ease; }
+.story-img-wrap:nth-child(1) .story-img { height:360px; object-fit:cover; }
+.story-img-wrap:nth-child(2) .story-img,
+.story-img-wrap:nth-child(3) .story-img { height:220px; object-fit:cover; }
+.story-img-wrap:hover .story-img { transform:scale(1.05); filter:saturate(0.95) brightness(0.98); }
+/* shine */
+.story-img-wrap::after { content:''; position:absolute; inset:0; background:linear-gradient(108deg, transparent 35%, rgba(255,255,255,0.07) 50%, transparent 65%); transform:translateX(-200%); transition:transform 0.9s ease; z-index:2; }
+.story-img-wrap:hover::after { transform:translateX(200%); }
+
+/* ── STATS ── */
+.stats-row { background:var(--red); display:grid; grid-template-columns:repeat(4,1fr); }
+.stat-cell { padding:52px 40px; text-align:center; border-right:1px solid rgba(255,255,255,0.15); }
+.stat-cell:last-child { border-right:none; }
+.stat-num { font-family:'Bebas Neue',sans-serif; font-size:3.5rem; color:var(--white); line-height:1; margin-bottom:6px; }
+.stat-label { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:400; letter-spacing:0.25em; text-transform:uppercase; color:rgba(255,255,255,0.6); }
+
+/* ── CONTACT ── */
+#contact { padding:140px 56px; background:var(--black); }
+.contact-inner { max-width:760px; margin:0 auto; text-align:center; }
+.contact-label { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:700; letter-spacing:0.5em; text-transform:uppercase; color:var(--red); margin-bottom:16px; }
+.contact-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(3.5rem,8vw,9rem); line-height:0.92; letter-spacing:0.02em; margin-bottom:24px; }
+.contact-title .red { color:var(--red); }
+.contact-sub { font-size:0.84rem; font-weight:200; line-height:1.9; color:var(--gray); margin-bottom:52px; letter-spacing:0.03em; }
+.c-form { display:flex; flex-direction:column; gap:14px; text-align:left; }
+.ff { display:flex; flex-direction:column; gap:7px; }
+.ff label { font-family:'Barlow Condensed',sans-serif; font-size:0.56rem; font-weight:700; letter-spacing:0.38em; text-transform:uppercase; color:rgba(255,255,255,0.25); }
+.ff input, .ff select, .ff textarea { background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--white); font-family:'Barlow',sans-serif; font-size:0.84rem; font-weight:300; padding:14px 18px; outline:none; transition:border-color 0.3s; resize:none; border-radius:0; -webkit-appearance:none; letter-spacing:0.03em; }
+.ff input:focus, .ff textarea:focus { border-color:var(--red); }
+.ff select option { background:var(--dark); }
+.f-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.btn-submit { background:var(--white); color:var(--black); font-family:'Barlow Condensed',sans-serif; font-size:0.72rem; font-weight:700; letter-spacing:0.28em; text-transform:uppercase; padding:18px; border:none; cursor:pointer; transition:all 0.3s; width:100%; margin-top:6px; }
+.btn-submit:hover { background:var(--red); color:var(--white); }
+.f-succ { display:none; padding:30px 0; text-align:center; }
+.f-succ h3 { font-family:'Bebas Neue',sans-serif; font-size:3rem; letter-spacing:0.1em; color:var(--white); margin-bottom:8px; }
+.f-succ p { font-size:0.82rem; font-weight:200; color:var(--gray); }
+.f-err { display:none; font-size:0.7rem; color:var(--red); margin-top:6px; text-align:center; }
+
+/* ── FOOTER ── */
+footer { background:var(--dark); padding:60px 56px 0; border-top:1px solid var(--border); display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:56px; }
+.f-logo img { height:36px; width:auto; display:block; margin-bottom:16px; }
+.f-brand p { font-size:0.76rem; font-weight:200; line-height:1.9; color:rgba(255,255,255,0.25); max-width:230px; margin-bottom:22px; letter-spacing:0.03em; }
+.f-soc { display:flex; gap:9px; }
+.fs { width:34px; height:34px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.25); font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; font-weight:700; text-decoration:none; transition:all 0.3s; }
+.fs:hover { border-color:var(--red); color:var(--red); }
+.f-col h4 { font-family:'Barlow Condensed',sans-serif; font-size:0.56rem; font-weight:700; letter-spacing:0.42em; text-transform:uppercase; color:rgba(255,255,255,0.18); margin-bottom:18px; }
+.f-col ul { list-style:none; display:flex; flex-direction:column; gap:9px; }
+.f-col a { font-size:0.76rem; font-weight:200; color:rgba(255,255,255,0.28); text-decoration:none; transition:color 0.3s; letter-spacing:0.04em; }
+.f-col a:hover { color:var(--white); }
+.f-bot { grid-column:1/-1; margin-top:44px; padding:18px 0; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.f-bot p { font-size:0.62rem; font-weight:200; color:rgba(255,255,255,0.14); letter-spacing:0.06em; }
+.f-credit { font-size:0.58rem; color:rgba(255,255,255,0.1); }
+.f-credit a { color:rgba(200,53,42,0.35); text-decoration:none; transition:color 0.3s; }
+.f-credit a:hover { color:var(--red); }
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  nav{padding:18px 24px}
+  nav.solid{padding:14px 24px}
+  .nav-links,.nav-cta{display:none}
+  .nav-burger{display:flex}
+  #hero{padding-bottom:60px;align-items:flex-end}
+  .hero-content{padding:0 24px}
+  .hero-scroll-ind,.hero-bg-num{display:none}
+  #statement{padding:100px 24px}
+  #showcase{flex-direction:column;height:auto}
+  .showcase-left{width:100%;height:300px}
+  .showcase-right{width:100%}
+  .showcase-panel{position:relative;padding:48px 28px}
+  #hscroll-wrap{overflow-x:auto}
+  #hscroll-track{width:max-content}
+  .hscroll-header{width:80vw;position:relative}
+  #story{padding:80px 24px}
+  .story-grid{grid-template-columns:1fr;gap:60px}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .stat-cell:nth-child(2){border-right:none}
+  .stat-cell:nth-child(3){border-top:1px solid rgba(255,255,255,0.15)}
+  .stat-cell:nth-child(4){border-top:1px solid rgba(255,255,255,0.15);border-right:none}
+  #contact{padding:80px 24px}
+  .f-row{grid-template-columns:1fr}
+  footer{grid-template-columns:1fr 1fr;gap:40px;padding:50px 24px 0}
+  .f-brand{grid-column:span 2}
+  .f-bot{flex-direction:column;gap:8px;text-align:center}
+}
+@media(max-width:480px){
+  footer{grid-template-columns:1fr}
+  .f-brand{grid-column:span 1}
+  .stats-row{grid-template-columns:1fr}
+  .stat-cell{border-right:none !important;border-top:1px solid rgba(255,255,255,0.15) !important}
+  .stat-cell:first-child{border-top:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cur-dot"></div>
+<div id="cur-ring"></div>
+<div id="cur-label"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-line"><span class="loader-word" id="lw1">ON</span></div>
+  <div class="loader-line"><span class="loader-word" id="lw2">POINT</span></div>
+  <div class="loader-sub" id="loader-sub">Sydney's Home of Accessories · 024</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+</div>
+
+<!-- MOBILE MENU -->
+<div class="mob-menu" id="mobMenu">
+  <a href="#statement" onclick="closeMob()">Story</a>
+  <a href="#showcase-wrap" onclick="closeMob()">Collection</a>
+  <a href="#story" onclick="closeMob()">Brand</a>
+  <a href="#contact" onclick="closeMob()">Contact</a>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo">
+    <img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026466/ON_POINT_BLACK_BG_WHITE_LOGO_mb1p87.png" alt="ON POINT 024">
+  </a>
+  <ul class="nav-links">
+    <li><a href="#statement">Story</a></li>
+    <li><a href="#showcase-wrap">Collection</a></li>
+    <li><a href="#story">Brand</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Enquire</a>
+  <div class="nav-burger" id="burger" onclick="toggleMob()"><span></span><span></span><span></span></div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-mob-bg"></div>
+  <div class="hero-left-grad"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow" id="hero-eye">Sydney's Home of Accessories · Est. 024</div>
+    <div class="split-title">
+      <span class="line title-lg"><span class="line-inner" id="tl1">ON</span></span>
+      <span class="line title-stroke"><span class="line-inner" id="tl2">POINT</span></span>
+      <span class="line title-red"><span class="line-inner" id="tl3">024</span></span>
+    </div>
+    <p class="hero-sub" id="hero-sub">Premium accessories for those who let their style do the talking. Built different. Sydney born.</p>
+    <div class="hero-btns" id="hero-btns">
+      <a href="#showcase-wrap" class="btn-w">Shop the Drop</a>
+      <a href="https://instagram.com/onpointau" target="_blank" class="btn-ghost">@onpointau</a>
+    </div>
+  </div>
+  <div class="hero-scroll-ind" id="hero-scroll"><div class="hs-line"></div><span>Scroll</span></div>
+  <div class="hero-bg-num">024</div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner">
+    <span class="ti">ON POINT 024</span><span class="ts">♠</span>
+    <span class="ti">HIDDEN TRUTH DROP</span><span class="ts">♦</span>
+    <span class="ti">PREMIUM LEATHER GOODS</span><span class="ts">♣</span>
+    <span class="ti">SYDNEY'S HOME OF ACCESSORIES</span><span class="ts">♥</span>
+    <span class="ti">NEW COLLECTION LIVE NOW</span><span class="ts">♠</span>
+    <span class="ti">ON POINT 024</span><span class="ts">♦</span>
+    <span class="ti">HIDDEN TRUTH DROP</span><span class="ts">♣</span>
+    <span class="ti">PREMIUM LEATHER GOODS</span><span class="ts">♥</span>
+    <span class="ti">SYDNEY'S HOME OF ACCESSORIES</span><span class="ts">♠</span>
+    <span class="ti">NEW COLLECTION LIVE NOW</span><span class="ts">♦</span>
+  </div>
+</div>
+
+<!-- STATEMENT — zoom in section -->
+<section id="statement">
+  <div class="statement-bg-text">024</div>
+  <div class="statement-inner">
+    <div class="statement-label">The ON POINT Philosophy</div>
+    <div class="statement-text">
+      <span class="st-white">WHERE</span>
+      <span class="st-stroke">ELEGANCE</span>
+      <span class="st-red">MEETS STYLE</span>
+    </div>
+    <p class="statement-sub">We let our products do the talking. Every piece in the ON POINT 024 collection is built for the individual who understands that real style isn't worn — it's lived.</p>
+  </div>
+</section>
+
+<!-- PINNED PRODUCT SHOWCASE -->
+<div id="showcase-wrap">
+  <div id="showcase">
+    <!-- Images -->
+    <div class="showcase-left" id="showcase-imgs">
+      <img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774028027/hedra-image-759d52b7-d1e2-49ee-953a-540449f76d17-removebg-preview_aheuma.png" alt="Belt" class="active" id="simg-0">
+      <img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026432/ONPOINT_GOOOD_PHOTO_ojzbdo.png" alt="Bag" id="simg-1">
+      <img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026454/nano-banana-1772465783609_hdxaia.png" alt="Sunglasses" id="simg-2">
+      <img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026015/hedra-image-e588789d-480b-4c9e-b874-e57500e91ec8_pmsfby.png" alt="Wallet" id="simg-3">
+    </div>
+    <!-- Panels -->
+    <div class="showcase-right" id="showcase-panels">
+      <div class="showcase-panel active" id="sp-0">
+        <div class="sp-num">01</div>
+        <div class="sp-cat">♠ Featured Drop</div>
+        <div class="sp-name">Signature Belt</div>
+        <p class="sp-desc">The OP triangle buckle. Instantly recognisable. Full grain leather with debossed spade hardware — worn by those who never need to say a word.</p>
+        <div class="sp-specs">
+          <div><div class="sp-spec-label">Material</div><div class="sp-spec-val">Full Grain Leather</div></div>
+          <div><div class="sp-spec-label">Buckle</div><div class="sp-spec-val">OP Triangle Logo</div></div>
+          <div><div class="sp-spec-label">Origin</div><div class="sp-spec-val">Sydney, AU</div></div>
+        </div>
+        <a href="#contact" class="btn-w" style="display:inline-block;text-decoration:none;">Enquire Now</a>
+      </div>
+      <div class="showcase-panel" id="sp-1">
+        <div class="sp-num">02</div>
+        <div class="sp-cat">♦ Hidden Truth</div>
+        <div class="sp-name">Crossbody Bag</div>
+        <p class="sp-desc">Premium leather crossbody engineered for the everyday. Understated branding, uncompromising construction. Carry everything. Show nothing.</p>
+        <div class="sp-specs">
+          <div><div class="sp-spec-label">Material</div><div class="sp-spec-val">Full Grain Leather</div></div>
+          <div><div class="sp-spec-label">Strap</div><div class="sp-spec-val">Adjustable Nylon</div></div>
+          <div><div class="sp-spec-label">Interior</div><div class="sp-spec-val">Multi-pocket</div></div>
+        </div>
+        <a href="#contact" class="btn-w" style="display:inline-block;text-decoration:none;">Enquire Now</a>
+      </div>
+      <div class="showcase-panel" id="sp-2">
+        <div class="sp-num">03</div>
+        <div class="sp-cat">♣ Limited Edition</div>
+        <div class="sp-name">OP Shades</div>
+        <p class="sp-desc">Statement frames built for the streets of Sydney. Bold silhouette, ON POINT branding on the temple. See everything differently.</p>
+        <div class="sp-specs">
+          <div><div class="sp-spec-label">Frame</div><div class="sp-spec-val">Premium Acetate</div></div>
+          <div><div class="sp-spec-label">Lens</div><div class="sp-spec-val">UV400 Polarised</div></div>
+          <div><div class="sp-spec-label">Drop</div><div class="sp-spec-val" style="color:var(--red)">Limited</div></div>
+        </div>
+        <a href="#contact" class="btn-w" style="display:inline-block;text-decoration:none;">Enquire Now</a>
+      </div>
+      <div class="showcase-panel" id="sp-3">
+        <div class="sp-num">04</div>
+        <div class="sp-cat">♥ Essentials</div>
+        <div class="sp-name">OP Wallet</div>
+        <p class="sp-desc">Bifold. Full grain leather. Clean. Every card. Every note. Every time. The one you carry without thinking twice.</p>
+        <div class="sp-specs">
+          <div><div class="sp-spec-label">Style</div><div class="sp-spec-val">Bifold</div></div>
+          <div><div class="sp-spec-label">Material</div><div class="sp-spec-val">Full Grain Leather</div></div>
+          <div><div class="sp-spec-label">Slots</div><div class="sp-spec-val">8 Card Slots</div></div>
+        </div>
+        <a href="#contact" class="btn-w" style="display:inline-block;text-decoration:none;">Enquire Now</a>
+      </div>
+      <!-- Dots -->
+      <div class="showcase-progress">
+        <div class="sp-dot active" onclick="goSlide(0)"></div>
+        <div class="sp-dot" onclick="goSlide(1)"></div>
+        <div class="sp-dot" onclick="goSlide(2)"></div>
+        <div class="sp-dot" onclick="goSlide(3)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HORIZONTAL SCROLL COLLECTION -->
+<div id="hscroll-wrap">
+  <div id="hscroll-track">
+    <div class="hscroll-header">
+      <div class="statement-label" style="margin-bottom:16px;">The Full Drop</div>
+      <div class="sec-title" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,5vw,5rem);line-height:1;letter-spacing:0.03em;color:var(--white);margin-bottom:20px;">Drop 024<br><span style="-webkit-text-stroke:1px rgba(255,255,255,0.18);color:transparent;">Collection</span></div>
+      <p style="font-size:0.8rem;font-weight:200;line-height:1.9;color:var(--gray);letter-spacing:0.03em;">Every piece. One drop. No compromises.</p>
+    </div>
+    <div class="hscroll-item">
+      <img class="hi-bg" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774025819/hedra-image-759d52b7-d1e2-49ee-953a-540449f76d17_brpxd2.jpg" alt="Belt">
+      <div class="hi-content">
+        <div class="hi-num">01</div>
+        <div class="hi-name">Signature Belt</div>
+        <p class="hi-desc">The iconic OP triangle buckle on full grain leather.</p>
+        <div class="hi-tag">Full Grain Leather</div>
+      </div>
+    </div>
+    <div class="hscroll-item">
+      <img class="hi-bg" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026432/ONPOINT_GOOOD_PHOTO_ojzbdo.png" alt="Bag">
+      <div class="hi-content">
+        <div class="hi-num">02</div>
+        <div class="hi-name">Hidden Truth Bag</div>
+        <p class="hi-desc">Premium crossbody. Built for those who carry with intention.</p>
+        <div class="hi-tag">Hidden Truth Drop</div>
+      </div>
+    </div>
+    <div class="hscroll-item">
+      <img class="hi-bg" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026454/nano-banana-1772465783609_hdxaia.png" alt="Sunglasses">
+      <div class="hi-content">
+        <div class="hi-num">03</div>
+        <div class="hi-name">OP Shades</div>
+        <p class="hi-desc">Statement acetate frames. UV400 polarised lenses. Limited run.</p>
+        <div class="hi-tag">Limited Edition</div>
+      </div>
+    </div>
+    <div class="hscroll-item">
+      <img class="hi-bg" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026015/hedra-image-e588789d-480b-4c9e-b874-e57500e91ec8_pmsfby.png" alt="Wallet">
+      <div class="hi-content">
+        <div class="hi-num">04</div>
+        <div class="hi-name">OP Wallet</div>
+        <p class="hi-desc">Bifold. Full grain. Clean. The one you reach for without thinking.</p>
+        <div class="hi-tag">Essentials</div>
+      </div>
+    </div>
+    <div class="hscroll-item" style="background:var(--red);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+      <div style="position:relative;z-index:2;">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:3.5rem;color:var(--white);letter-spacing:0.05em;margin-bottom:16px;">More<br>Coming</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.62rem;font-weight:700;letter-spacing:0.4em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:28px;">Drop 025 · Coming Soon</div>
+        <a href="https://instagram.com/onpointau" target="_blank" class="btn-w" style="display:inline-block;text-decoration:none;">Follow for Updates</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MARQUEE -->
+<div class="mq-strip">
+  <div class="mq-inner">
+    <span>Full Grain Leather</span><span class="r">♠</span>
+    <span>Sydney Born</span><span class="r">♦</span>
+    <span>Hidden Truth Drop</span><span class="r">♣</span>
+    <span>Limited Edition Eyewear</span><span class="r">♥</span>
+    <span>OP Triangle Buckle</span><span class="r">♠</span>
+    <span>Est. 024</span><span class="r">♦</span>
+    <span>Full Grain Leather</span><span class="r">♣</span>
+    <span>Sydney Born</span><span class="r">♥</span>
+    <span>Hidden Truth Drop</span><span class="r">♠</span>
+    <span>Limited Edition Eyewear</span><span class="r">♦</span>
+    <span>OP Triangle Buckle</span><span class="r">♣</span>
+    <span>Est. 024</span><span class="r">♥</span>
+  </div>
+</div>
+
+<!-- BRAND STORY -->
+<section id="story">
+  <div class="story-grid">
+    <div class="story-left">
+      <div class="story-label">The Brand</div>
+      <h2 class="story-title">Built in<br>Sydney.<br><span class="stroke">Worn</span><br><span class="red">Everywhere.</span></h2>
+      <p class="story-body">ON POINT 024 was born from a simple idea — Sydney deserved its own home of accessories. Not imported. Not generic. Designed here, for people who carry themselves with intention.</p>
+      <p class="story-body">The spade is our symbol. The triangle is our mark. Every product we release carries both — a quiet declaration that you don't follow trends, you set them.</p>
+      <div class="story-tags">
+        <span class="s-tag">♠ Sydney</span>
+        <span class="s-tag">♦ Premium Leather</span>
+        <span class="s-tag">♣ Limited Drops</span>
+        <span class="s-tag">♥ Est. 024</span>
+      </div>
+    </div>
+    <div class="story-right">
+      <div class="story-img-wrap">
+        <img class="story-img" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774025819/hedra-image-759d52b7-d1e2-49ee-953a-540449f76d17_brpxd2.jpg" alt="Belt">
+      </div>
+      <div class="story-img-wrap">
+        <img class="story-img" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026432/ONPOINT_GOOOD_PHOTO_ojzbdo.png" alt="Bag">
+      </div>
+      <div class="story-img-wrap">
+        <img class="story-img" src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026454/nano-banana-1772465783609_hdxaia.png" alt="Sunglasses">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-cell"><div class="stat-num" data-target="4">0</div><div class="stat-label">Pieces in Drop 024</div></div>
+  <div class="stat-cell"><div class="stat-num" data-target="1">0</div><div class="stat-label">City. Sydney.</div></div>
+  <div class="stat-cell"><div class="stat-num" data-target="024">0</div><div class="stat-label">Est. Year</div></div>
+  <div class="stat-cell"><div class="stat-num">∞</div><div class="stat-label">Style Has No Limit</div></div>
+</div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="contact-label">Get In Touch</div>
+    <h2 class="contact-title">STAY<br><span class="red">ON</span><br>POINT</h2>
+    <p class="contact-sub">Product enquiries, wholesale, collaborations or press — reach out and we'll get back to you.</p>
+    <form class="c-form" id="contactForm" action="https://formspree.io/f/mzdjbvpp" method="POST">
+      <input type="hidden" name="_subject" value="Enquiry — ON POINT 024">
+      <div class="f-row">
+        <div class="ff"><label>Name</label><input type="text" name="name" placeholder="Your name" required></div>
+        <div class="ff"><label>Email</label><input type="email" name="email" placeholder="your@email.com" required></div>
+      </div>
+      <div class="ff">
+        <label>Enquiry Type</label>
+        <select name="type" required>
+          <option value="" disabled selected>Select one</option>
+          <option>Product Enquiry</option>
+          <option>Wholesale / Stockist</option>
+          <option>Collaboration</option>
+          <option>Press / Media</option>
+          <option>General</option>
+        </select>
+      </div>
+      <div class="ff"><label>Message</label><textarea name="message" rows="4" placeholder="What's on your mind..." required></textarea></div>
+      <button type="submit" class="btn-submit" id="subBtn">Send It ♠</button>
+      <div class="f-err" id="fErr">Something went wrong. DM us @onpointau.</div>
+    </form>
+    <div class="f-succ" id="fSucc"><h3>On Point ♠</h3><p>Message received. We'll be in touch.</p></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="f-brand">
+    <div class="f-logo"><img src="https://res.cloudinary.com/dpt8atglt/image/upload/v1774026466/ON_POINT_BLACK_BG_WHITE_LOGO_mb1p87.png" alt="ON POINT 024"></div>
+    <p>Sydney's home of accessories. Premium leather goods, eyewear and lifestyle pieces for those who let their style do the talking.</p>
+    <div class="f-soc">
+      <a class="fs" href="https://instagram.com/onpointau" target="_blank">IG</a>
+      <a class="fs" href="https://tiktok.com/@onpointau" target="_blank">TT</a>
+      <a class="fs" href="mailto:onpointaustaff@gmail.com">✉</a>
+    </div>
+  </div>
+  <div class="f-col"><h4>Collection</h4><ul><li><a href="#showcase-wrap">Signature Belt</a></li><li><a href="#showcase-wrap">Hidden Truth Bag</a></li><li><a href="#showcase-wrap">OP Shades</a></li><li><a href="#showcase-wrap">OP Wallet</a></li></ul></div>
+  <div class="f-col"><h4>Brand</h4><ul><li><a href="#story">Our Story</a></li><li><a href="#contact">Wholesale</a></li><li><a href="#contact">Press</a></li><li><a href="#contact">Collabs</a></li></ul></div>
+  <div class="f-col"><h4>Connect</h4><ul><li><a href="https://instagram.com/onpointau" target="_blank">Instagram</a></li><li><a href="https://tiktok.com/@onpointau" target="_blank">TikTok</a></li><li><a href="mailto:onpointaustaff@gmail.com">Email</a></li></ul></div>
+  <div class="f-bot">
+    <p>© 2024 ON POINT 024. All rights reserved. Sydney, AU ♠</p>
+    <span class="f-credit">Made by <a href="#">Daci Scurtu</a></span>
+  </div>
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+// ── LOADER ──
+const tl = gsap.timeline({
+  onComplete: () => {
+    gsap.to('#loader', { opacity:0, duration:0.7, ease:'power2.inOut', onComplete:()=>{ document.getElementById('loader').style.display='none'; initHero(); } });
+  }
+});
+tl.to('#lw1', { y:'0%', duration:0.9, ease:'power4.out' }, 0.3)
+  .to('#lw2', { y:'0%', duration:0.9, ease:'power4.out' }, 0.5)
+  .to('#loader-sub', { opacity:1, duration:0.5 }, 0.9)
+  .to('#loader-bar', { width:'100%', duration:1.2, ease:'power2.inOut' }, 0.6)
+  .to({}, { duration:0.4 }); // hold
+
+// ── HERO THREE.JS ──
+function initHero() {
+  // Hero text animations
+  gsap.to('#hero-eye', { opacity:1, y:0, duration:0.7, ease:'power3.out', delay:0.1 });
+  gsap.to('#tl1', { y:'0%', duration:1, ease:'power4.out', delay:0.2 });
+  gsap.to('#tl2', { y:'0%', duration:1, ease:'power4.out', delay:0.4 });
+  gsap.to('#tl3', { y:'0%', duration:1, ease:'power4.out', delay:0.6 });
+  gsap.to('#hero-sub', { opacity:1, y:0, duration:0.8, ease:'power3.out', delay:0.9 });
+  gsap.to('#hero-btns', { opacity:1, y:0, duration:0.8, ease:'power3.out', delay:1.1 });
+  gsap.to('#hero-scroll', { opacity:1, duration:0.8, delay:1.6 });
+
+  // Three.js
+  if (window.innerWidth > 900 && typeof THREE !== 'undefined') {
+    const canvas = document.getElementById('hero-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.3;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 7);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.06));
+    const key = new THREE.SpotLight(0xfff5e8, 5, 30, Math.PI/5, 0.3, 1.5);
+    key.position.set(5, 6, 7); scene.add(key);
+    const red = new THREE.PointLight(0xC8352A, 3, 22);
+    red.position.set(-5, -3, 3); scene.add(red);
+    const rim = new THREE.PointLight(0xC0C0C0, 2, 20);
+    rim.position.set(6, -2, -3); scene.add(rim);
+    const fill = new THREE.PointLight(0x334466, 0.5, 25);
+    fill.position.set(-4, 4, -4); scene.add(fill);
+
+    const loader = new THREE.TextureLoader();
+    loader.crossOrigin = 'anonymous';
+    const beltTex = loader.load('https://res.cloudinary.com/dpt8atglt/image/upload/v1774028027/hedra-image-759d52b7-d1e2-49ee-953a-540449f76d17-removebg-preview_aheuma.png');
+    beltTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const belt = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.8, 4),
+      new THREE.MeshStandardMaterial({ map:beltTex, transparent:true, alphaTest:0.05, metalness:0.7, roughness:0.2, side:THREE.DoubleSide })
+    );
+    belt.position.set(2.4, 0, 0);
+    scene.add(belt);
+
+    // Particles
+    const pGeo = new THREE.BufferGeometry();
+    const pArr = new Float32Array(800*3);
+    for(let i=0;i<2400;i++) pArr[i]=(Math.random()-0.5)*20;
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pArr,3));
+    const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({color:0xffffff,size:0.016,opacity:0.18,transparent:true}));
+    scene.add(particles);
+
+    // Triangle lines (brand mark)
+    function tri(x,y,z,s,col,op){
+      const pts=[new THREE.Vector3(0,s,0),new THREE.Vector3(-s,-s,0),new THREE.Vector3(s,-s,0),new THREE.Vector3(0,s,0)];
+      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col,opacity:op,transparent:true}));
+      l.position.set(x,y,z); scene.add(l); return l;
+    }
+    const t1=tri(-3.5,1,-2,0.8,0xC8352A,0.2);
+    const t2=tri(0.5,-2.5,-3,1.4,0x222222,0.3);
+
+    // Red glow plane
+    const glowMat = new THREE.MeshBasicMaterial({color:0xC8352A,transparent:true,opacity:0.03,side:THREE.DoubleSide});
+    const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(10,10), glowMat);
+    glowPlane.position.set(3,0,-1); scene.add(glowPlane);
+
+    let mX=0, mY=0;
+    document.addEventListener('mousemove', e=>{ mX=(e.clientX/window.innerWidth-0.5)*2; mY=(e.clientY/window.innerHeight-0.5)*2; });
+
+    let t=0;
+    (function loop(){
+      requestAnimationFrame(loop); t+=0.007;
+      belt.position.y = Math.sin(t*0.55)*0.22;
+      belt.rotation.y += (mX*0.18 - belt.rotation.y)*0.04;
+      belt.rotation.x += (-mY*0.1 - belt.rotation.x)*0.04;
+      belt.position.z = Math.sin(t*0.3)*0.12;
+      key.position.x = 5+mX*2.5; key.position.y = 6+mY*-2;
+      red.intensity = 3+Math.sin(t*0.8)*0.5;
+      red.position.x = -5+mX*-1.5;
+      rim.position.y = -2+mX*1;
+      glowMat.opacity = 0.03+Math.sin(t*0.6)*0.01;
+      particles.rotation.y=t*0.025; particles.rotation.x=t*0.012;
+      t1.rotation.z=t*0.2; t2.rotation.z=-t*0.12;
+      renderer.render(scene,camera);
+    })();
+
+    window.addEventListener('resize',()=>{
+      if(window.innerWidth<=900)return;
+      const w=window.innerWidth,h=window.innerHeight;
+      camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+    });
+  }
+}
+
+// ── NAV ──
+window.addEventListener('scroll',()=>{ document.getElementById('nav').classList.toggle('solid',window.scrollY>60); });
+
+// ── MOBILE MENU ──
+function toggleMob(){ const m=document.getElementById('mobMenu'),b=document.getElementById('burger'); const o=m.classList.contains('open'); if(o){m.classList.remove('open');b.classList.remove('open');m.style.display='none';document.body.style.overflow='';} else{m.style.display='flex';requestAnimationFrame(()=>{m.classList.add('open');b.classList.add('open');});document.body.style.overflow='hidden';} }
+function closeMob(){ const m=document.getElementById('mobMenu'),b=document.getElementById('burger'); m.classList.remove('open');b.classList.remove('open');document.body.style.overflow=''; setTimeout(()=>m.style.display='none',400); }
+
+// ── CURSOR ──
+const dot=document.getElementById('cur-dot'), ring=document.getElementById('cur-ring'), label=document.getElementById('cur-label');
+let mx=0,my=0,cx=0,cy=0;
+document.addEventListener('mousemove',e=>{ mx=e.clientX;my=e.clientY; if(dot){dot.style.left=mx+'px';dot.style.top=my+'px';} if(label){label.style.left=mx+'px';label.style.top=my+'px';} });
+(function animRing(){ cx+=(mx-cx)*0.1;cy+=(my-cy)*0.1; if(ring){ring.style.left=cx+'px';ring.style.top=cy+'px';} requestAnimationFrame(animRing); })();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ dot&&dot.classList.add('big'); ring&&ring.classList.add('big'); });
+  el.addEventListener('mouseleave',()=>{ dot&&dot.classList.remove('big'); ring&&ring.classList.remove('big'); });
+});
+
+// ── GSAP SCROLL ANIMATIONS ──
+
+// 1. STATEMENT — zoom in from small
+gsap.fromTo('#statement', { scale:0.85, opacity:0 }, {
+  scale:1, opacity:1, duration:1,
+  scrollTrigger:{ trigger:'#statement', start:'top 80%', end:'top 30%', scrub:1 }
+});
+gsap.fromTo('#statement .statement-inner', { y:60 }, {
+  y:0,
+  scrollTrigger:{ trigger:'#statement', start:'top 80%', end:'top 20%', scrub:1 }
+});
+
+// 2. STATEMENT text lines stagger in
+gsap.from('.st-white', { y:50, opacity:0, duration:0.8, scrollTrigger:{ trigger:'#statement', start:'top 65%', toggleActions:'play none none none' } });
+gsap.from('.st-stroke', { y:50, opacity:0, duration:0.8, delay:0.15, scrollTrigger:{ trigger:'#statement', start:'top 65%', toggleActions:'play none none none' } });
+gsap.from('.st-red', { y:50, opacity:0, duration:0.8, delay:0.3, scrollTrigger:{ trigger:'#statement', start:'top 65%', toggleActions:'play none none none' } });
+gsap.from('.statement-sub', { y:30, opacity:0, duration:0.8, delay:0.5, scrollTrigger:{ trigger:'#statement', start:'top 65%', toggleActions:'play none none none' } });
+
+// 3. PINNED showcase — pin while scrolling through panels
+let currentSlide = 0;
+const totalSlides = 4;
+
+ScrollTrigger.create({
+  trigger:'#showcase-wrap',
+  start:'top top',
+  end:`+=${totalSlides * window.innerHeight}`,
+  pin:true,
+  scrub:false,
+  onUpdate:(self)=>{
+    const idx = Math.min(Math.floor(self.progress * totalSlides), totalSlides-1);
+    if(idx !== currentSlide) goSlide(idx);
+  }
+});
+
+// 4. HORIZONTAL SCROLL
+const htrack = document.getElementById('hscroll-track');
+const hwrap = document.getElementById('hscroll-wrap');
+gsap.to(htrack, {
+  x:()=>-(htrack.scrollWidth - window.innerWidth),
+  ease:'none',
+  scrollTrigger:{
+    trigger: hwrap,
+    start:'top top',
+    end:()=>`+=${htrack.scrollWidth - window.innerWidth}`,
+    pin:true,
+    scrub:1,
+    invalidateOnRefresh:true
+  }
+});
+
+// 5. STORY section reveal
+gsap.from('.story-left', { x:-60, opacity:0, duration:1, scrollTrigger:{ trigger:'#story', start:'top 70%', toggleActions:'play none none none' } });
+gsap.from('.story-right', { x:60, opacity:0, duration:1, scrollTrigger:{ trigger:'#story', start:'top 70%', toggleActions:'play none none none' } });
+
+// 6. Stats count up
+document.querySelectorAll('.stat-num[data-target]').forEach(el=>{
+  const target = parseInt(el.dataset.target);
+  ScrollTrigger.create({
+    trigger:el,
+    start:'top 80%',
+    once:true,
+    onEnter:()=>{
+      let start=0;
+      (function step(ts){
+        if(!start)start=ts;
+        const p=Math.min((ts-start)/1600,1), ease=1-Math.pow(1-p,3);
+        el.textContent=Math.floor(ease*target);
+        if(p<1)requestAnimationFrame(step);
+        else el.textContent=target;
+      })(performance.now());
+    }
+  });
+});
+
+// 7. Contact zoom in
+gsap.fromTo('#contact', { scale:0.92, opacity:0 }, {
+  scale:1, opacity:1,
+  scrollTrigger:{ trigger:'#contact', start:'top 80%', end:'top 30%', scrub:1 }
+});
+
+// ── SLIDE SWITCHER ──
+function goSlide(idx) {
+  const imgs = document.querySelectorAll('.showcase-left img');
+  const panels = document.querySelectorAll('.showcase-panel');
+  const dots = document.querySelectorAll('.sp-dot');
+  if(idx === currentSlide && document.getElementById('sp-'+idx).classList.contains('active')) return;
+  currentSlide = idx;
+
+  // Transition out
+  imgs.forEach(i=>{ i.classList.remove('active'); });
+  panels.forEach(p=>{ p.classList.remove('active'); p.style.transition='opacity 0.4s ease, transform 0.4s ease'; p.style.opacity='0'; p.style.transform='translateY(20px)'; });
+  dots.forEach(d=>d.classList.remove('active'));
+
+  setTimeout(()=>{
+    const img = document.getElementById('simg-'+idx);
+    const panel = document.getElementById('sp-'+idx);
+    if(img){ img.classList.add('active'); img.style.transition='opacity 0.5s ease, transform 0.5s ease'; }
+    if(panel){ panel.classList.add('active'); panel.style.opacity='1'; panel.style.transform='translateY(0)'; }
+    if(dots[idx]) dots[idx].classList.add('active');
+  }, 120);
+}
+
+// ── FORMSPREE ──
+document.getElementById('contactForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn=document.getElementById('subBtn'),err=document.getElementById('fErr'),form=document.getElementById('contactForm'),succ=document.getElementById('fSucc');
+  err.style.display='none'; btn.textContent='Sending...'; btn.disabled=true;
+  try{
+    const res=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'Accept':'application/json'}});
+    if(res.ok){form.style.display='none';succ.style.display='block';}
+    else throw new Error();
+  }catch{ btn.textContent='Send It ♠'; btn.disabled=false; err.style.display='block'; }
+});
+</script>
+</body>
+</html>
